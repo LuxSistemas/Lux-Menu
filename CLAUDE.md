@@ -27,10 +27,7 @@ npm start          # node server/server.js, porta 3000 (PORT env var pra mudar)
 npm run start:teste  # ambiente de teste isolado, porta 3001, banco em data-teste/
 ```
 
-Depois de qualquer `git push` pra produção, **sempre reiniciar o processo**: achar
-o PID na porta 3000 (`netstat -ano | grep :3000`), matar, subir de novo
-(`node server/server.js` em background), confirmar com `curl` que voltou a
-responder. Isso é hábito estabelecido — fazer sem precisar que peçam.
+Em produção não se sobe na mão — é o serviço `LuxMenu` (NSSM). Ver seção Produção.
 
 ## Banco de dados
 
@@ -149,18 +146,21 @@ não polui a raiz do projeto — isso já foi um bug corrigido, cuidado se mexer
 ## Git — três remotes + um extra
 
 ```
-origin       Nogssz/LuxMenu.git        (fork pessoal do Gabriel)
-empresa      Lux-Sistemas/LuxMenu.git  (repo da empresa — preferir clonar daqui em produção)
-luxsistemas  LuxSistemas/Lux-Menu.git  (mesmo conteúdo, nome de org diferente)
+origin       Lux-Sistemas/LuxMenu.git  (repo oficial da empresa, privado — clonar daqui)
+luxsistemas  LuxSistemas/Lux-Menu.git  (público, mesmo conteúdo — existe pelo GitHub Pages de docs/videos)
 tutoriais    LuxSistemas/Tutoriais.git (site do cliente, só docs/tutoriais/ via subtree)
 ```
 
-Os três primeiros ficam sempre sincronizados — depois de commitar, **push nos três**.
+`origin` e `luxsistemas` ficam sempre sincronizados — depois de commitar, **push nos dois**.
+O fork pessoal (Nogssz/LuxMenu) foi desvinculado em 12/2026 — não pushar mais pra lá.
 `tutoriais` é diferente: só recebe o subdiretório `docs/tutoriais/` como raiz, via
 `git subtree push --prefix=docs/tutoriais tutoriais main`, e só quando esse subdiretório
 mudar.
 
 Branch única: `main`, sem PRs — commit direto.
+
+**Commits sem co-autor de IA**: nunca adicionar linha `Co-Authored-By: Claude ...` (nem
+outra atribuição de IA) na mensagem de commit — o histórico foi reescrito pra tirar isso.
 
 ## Convenções
 
@@ -176,14 +176,14 @@ Branch única: `main`, sem PRs — commit direto.
 - Ao adicionar tela nova (`.html`), nada especial precisa ser feito pra ela ficar
   protegida por login — `authHtml` já cobre qualquer `*.html` automaticamente.
 
-## Migração pra VPS (em andamento)
+## Produção
 
-Hoje roda numa máquina Windows local, acesso por IP de rede local (LAN) + Radmin VPN
-pra acesso remoto da equipe. Migração planejada pra um Windows Server com IP público
-próprio (sem domínio ainda). Pontos que mudam nessa migração:
-- `SESSION_SECRET` precisa de valor forte de verdade (ver seção Autenticação).
-- Pasta `data/` precisa ser copiada manualmente pro servidor novo (não vai por git).
-- Rodar como Serviço do Windows (NSSM ou similar) em vez de processo solto no terminal,
-  pra sobreviver a reinício/crash.
-- `docs/tutoriais` e `docs/videos` (GitHub Pages) não são afetados pela migração — só
-  o LuxMenu em si muda de endereço.
+Roda num Windows Server da empresa, como serviço do Windows `LuxMenu` via NSSM
+(`C:\nssm\nssm.exe`), com `SESSION_SECRET` definido no ambiente do serviço. Acesso só
+pela rede interna (`http://192.168.5.164:3000`) — decisão consciente de não expor na
+internet (sem HTTPS). Detalhes de instalação do zero e backup no `README.md`.
+
+- Mudou `server/*.js` ou migration → reiniciar: `& "C:\nssm\nssm.exe" restart LuxMenu`
+  (PowerShell como Administrador; a sessão do Claude não roda elevada, então pedir pro
+  usuário rodar). Arquivo de `public/` ou dado no banco não precisa reiniciar.
+- `docs/tutoriais` e `docs/videos` (GitHub Pages) não dependem desse servidor.
